@@ -62,36 +62,93 @@
     transition: opacity 0.3s;
   }
   .save-indicator.show { opacity: 1; }
-
-  .mode-bar {
+  .deal-badge {
+    font-size: 12px;
+    padding: 4px 10px;
     background: var(--soft);
-    padding: 12px 24px;
+    border: 1px solid var(--c21-gold);
+    border-radius: 12px;
+    color: var(--ink);
+    font-weight: 500;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .deal-badge::before { content: '● '; color: var(--c21-gold); }
+
+  .deals-panel {
+    position: sticky;
+    top: 50px;
+    z-index: 40;
+    background: white;
     border-bottom: 1px solid var(--line);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    padding: 12px 24px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.2s, padding 0.2s;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .deals-panel.show {
+    max-height: 400px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    overflow-y: auto;
+  }
+  .deals-panel h5 {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+  }
+  .deals-empty {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 8px 0;
+  }
+  .deal-item {
     display: flex;
     align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
   }
-  .mode-bar label { font-weight: 600; font-size: 13px; }
-  .mode-options { display: flex; gap: 6px; }
-  .mode-options button {
-    border: 1px solid var(--line);
-    background: white;
-    padding: 6px 14px;
-    border-radius: 20px;
+  .deal-item:last-child { border-bottom: none; }
+  .deal-load {
+    flex: 1;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 4px 6px;
     cursor: pointer;
     font-size: 13px;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-radius: 4px;
   }
-  .mode-options button.active {
-    background: var(--ink);
-    color: white;
-    border-color: var(--ink);
-  }
-  .mode-hint {
-    font-size: 12px;
+  .deal-load:hover { background: var(--soft); }
+  .deal-load.current { background: #fff8e8; font-weight: 600; }
+  .deal-date {
+    font-size: 11px;
     color: var(--muted);
-    margin-left: 8px;
+    font-weight: 400;
   }
+  .deal-delete {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0 8px;
+    opacity: 0.4;
+  }
+  .deal-delete:hover { opacity: 1; }
 
   .page {
     max-width: 920px;
@@ -179,8 +236,6 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
-  .party.dim { opacity: 0.45; }
-  .party.dim:hover { opacity: 1; }
   .party .field { margin-bottom: 8px; }
   .party .field:last-child { margin-bottom: 0; }
   .party .field label.required { color: var(--accent); }
@@ -418,16 +473,12 @@
   .profile-panel h4 { margin: 0 0 8px 0; font-size: 13px; }
   .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-  /* ----- PDF render: prevent any section from being split across pages ----- */
+  /* ----- PDF render: strip screen chrome, let element keep natural width ----- */
   .pdf-render {
-    /* Strip screen-only chrome so nothing extends past the captured bounds */
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    margin: 0 !important;
-    max-width: 760px !important;   /* matches Letter content width comfortably */
-    width: 760px !important;
-    padding: 18px 22px !important;
+    margin: 0 auto !important;
     background: #ffffff !important;
   }
   .pdf-render .doc-header,
@@ -456,7 +507,7 @@
   /* ----- Print styles: match the original layout ----- */
   @media print {
     body { background: white; }
-    .toolbar, .mode-bar, .add-row, .row-delete, .profile-panel, .helper { display: none !important; }
+    .toolbar, .add-row, .row-delete, .profile-panel, .helper { display: none !important; }
     .page {
       max-width: 100%;
       margin: 0;
@@ -481,24 +532,17 @@
 
 <div class="toolbar">
   <span class="title">Transaction Record Sheet</span>
+  <span id="currentDealBadge" class="deal-badge" style="display:none"></span>
   <span class="save-indicator" id="saveIndicator">Saved</span>
   <button onclick="toggleProfile()">Agent profile</button>
-  <button onclick="saveDraft()">Save draft</button>
-  <button onclick="loadDraft()">Load draft</button>
-  <button class="danger" onclick="clearForm()">Clear</button>
+  <button onclick="saveDeal()">Save deal</button>
+  <button onclick="toggleDealsPanel()">My deals</button>
+  <button class="danger" onclick="clearForm()">New / Clear</button>
   <button onclick="window.print()">Print / Save as PDF</button>
   <button class="primary" onclick="downloadPDF()">Download PDF</button>
 </div>
 
-<div class="mode-bar">
-  <label>I'm representing the:</label>
-  <div class="mode-options">
-    <button data-mode="seller" onclick="setMode('seller')">Listing side (Seller)</button>
-    <button data-mode="buyer" onclick="setMode('buyer')">Buying side (Buyer)</button>
-    <button data-mode="both" class="active" onclick="setMode('both')">Both sides</button>
-  </div>
-  <span class="mode-hint" id="modeHint">Both columns active.</span>
-</div>
+<div class="deals-panel" id="dealsPanel"></div>
 
 <div class="page" id="page">
 
@@ -613,11 +657,11 @@
     <div class="commission-formula">
       <div class="field">
         <label>Gross % on first $100k</label>
-        <input type="number" id="pct1" value="7" step="0.01" oninput="recompute()">
+        <input type="number" id="pct1" value="7" step="0.01" oninput="adjustSplit('gross1'); recompute();">
       </div>
       <div class="field">
         <label>Gross % on balance</label>
-        <input type="number" id="pct2" value="2.5" step="0.01" oninput="recompute()">
+        <input type="number" id="pct2" value="2.5" step="0.01" oninput="adjustSplit('gross2'); recompute();">
       </div>
       <div class="field">
         <label>Or agreed flat $</label>
@@ -634,8 +678,8 @@
         <div class="split-head">
           <span>Listing Brokerage receives</span>
           <span class="split-rates">
-            <input type="number" id="listing_pct1" value="3.78" step="0.01" oninput="recompute()"> % /
-            <input type="number" id="listing_pct2" value="1.35" step="0.01" oninput="recompute()"> %
+            <input type="number" id="listing_pct1" value="3.78" step="0.01" oninput="adjustSplit('listing1'); recompute();"> % /
+            <input type="number" id="listing_pct2" value="1.35" step="0.01" oninput="adjustSplit('listing2'); recompute();"> %
           </span>
         </div>
         <div class="computed split-amount" id="listing_display">$0.00</div>
@@ -644,8 +688,8 @@
         <div class="split-head">
           <span>Cooperating Brokerage receives</span>
           <span class="split-rates">
-            <input type="number" id="coop_pct1" value="3.22" step="0.01" oninput="recompute()"> % /
-            <input type="number" id="coop_pct2" value="1.15" step="0.01" oninput="recompute()"> %
+            <input type="number" id="coop_pct1" value="3.22" step="0.01" oninput="adjustSplit('coop1'); recompute();"> % /
+            <input type="number" id="coop_pct2" value="1.15" step="0.01" oninput="adjustSplit('coop2'); recompute();"> %
           </span>
         </div>
         <div class="computed split-amount" id="coop_display">$0.00</div>
@@ -798,28 +842,9 @@ function cascadeDates(source) {
   scheduleSave();
 }
 
-// ---- Mode (seller / buyer / both) ----
-function setMode(m) {
-  mode = m;
-  document.querySelectorAll('.mode-options button').forEach(b => {
-    b.classList.toggle('active', b.dataset.mode === m);
-  });
-  const seller = $('party_seller');
-  const buyer = $('party_buyer');
-  seller.classList.remove('dim');
-  buyer.classList.remove('dim');
-  const hint = $('modeHint');
-  if (m === 'seller') {
-    buyer.classList.add('dim');
-    hint.textContent = "Buyer column dimmed; fill what you have.";
-  } else if (m === 'buyer') {
-    seller.classList.add('dim');
-    hint.textContent = "Seller column dimmed; fill what you have.";
-  } else {
-    hint.textContent = "Both columns active.";
-  }
-  scheduleSave();
-}
+// Mode bar removed — both columns always active. No-op kept so older saved
+// drafts that reference setMode don't break on load.
+function setMode() {}
 
 // ---- GST toggle ----
 function setGST(v) {
@@ -856,6 +881,43 @@ function computeGross() {
   const first = Math.min(sale, 100000) * p1;
   const rest = Math.max(0, sale - 100000) * p2;
   return first + rest;
+}
+
+// Keeps listing% + coop% = gross% on each tier. The source field is the one
+// the user just touched; we adjust its partner and clamp to [0, gross].
+function adjustSplit(source) {
+  const r = n => Math.round(n * 100) / 100;
+  const g1 = num($('pct1').value);
+  const g2 = num($('pct2').value);
+  if (source === 'gross1') {
+    let l = num($('listing_pct1').value);
+    if (l > g1) { l = g1; $('listing_pct1').value = r(l); }
+    $('coop_pct1').value = r(Math.max(0, g1 - l));
+  } else if (source === 'gross2') {
+    let l = num($('listing_pct2').value);
+    if (l > g2) { l = g2; $('listing_pct2').value = r(l); }
+    $('coop_pct2').value = r(Math.max(0, g2 - l));
+  } else if (source === 'listing1') {
+    let l = num($('listing_pct1').value);
+    if (l < 0) { l = 0; $('listing_pct1').value = 0; }
+    if (l > g1) { l = g1; $('listing_pct1').value = r(l); }
+    $('coop_pct1').value = r(g1 - l);
+  } else if (source === 'listing2') {
+    let l = num($('listing_pct2').value);
+    if (l < 0) { l = 0; $('listing_pct2').value = 0; }
+    if (l > g2) { l = g2; $('listing_pct2').value = r(l); }
+    $('coop_pct2').value = r(g2 - l);
+  } else if (source === 'coop1') {
+    let c = num($('coop_pct1').value);
+    if (c < 0) { c = 0; $('coop_pct1').value = 0; }
+    if (c > g1) { c = g1; $('coop_pct1').value = r(c); }
+    $('listing_pct1').value = r(g1 - c);
+  } else if (source === 'coop2') {
+    let c = num($('coop_pct2').value);
+    if (c < 0) { c = 0; $('coop_pct2').value = 0; }
+    if (c > g2) { c = g2; $('coop_pct2').value = r(c); }
+    $('listing_pct2').value = r(g2 - c);
+  }
 }
 
 function computeSplit() {
@@ -1077,26 +1139,133 @@ function scheduleSave() {
   }, 500);
 }
 
-function saveDraft() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(collect()));
-    flashSaved('Draft saved');
-  } catch(e) { alert('Could not save draft.'); }
+// ---- Multi-deal storage, keyed by property address ----
+const DEALS_KEY = 'c21_deals_v2';
+let currentDealAddress = null;
+
+function getAllDeals() {
+  try { return JSON.parse(localStorage.getItem(DEALS_KEY) || '{}'); }
+  catch(e) { return {}; }
+}
+function setAllDeals(deals) {
+  try { localStorage.setItem(DEALS_KEY, JSON.stringify(deals)); }
+  catch(e) {}
 }
 
-function loadDraft() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) { alert('No saved draft found.'); return; }
-    apply(JSON.parse(raw));
-    flashSaved('Draft loaded');
-  } catch(e) { alert('Could not load draft.'); }
+function saveDeal() {
+  const address = ($('property_address').value || '').trim();
+  if (!address) {
+    alert('Enter the property address first — that’s how the deal gets saved.');
+    $('property_address').focus();
+    return;
+  }
+  const deals = getAllDeals();
+  const isUpdate = !!deals[address];
+  deals[address] = {
+    data: collect(),
+    savedAt: new Date().toISOString(),
+  };
+  setAllDeals(deals);
+  currentDealAddress = address;
+  updateDealBadge();
+  flashSaved(isUpdate ? `Updated: ${shortAddr(address)}` : `Saved: ${shortAddr(address)}`);
+}
+
+function loadDeal(address) {
+  const deals = getAllDeals();
+  const deal = deals[address];
+  if (!deal) return;
+  apply(deal.data);
+  currentDealAddress = address;
+  // Also push to the auto-save slot so a refresh keeps this deal active
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(deal.data)); } catch(e) {}
+  updateDealBadge();
+  $('dealsPanel').classList.remove('show');
+  flashSaved(`Loaded: ${shortAddr(address)}`);
+}
+
+function deleteDeal(address) {
+  if (!confirm(`Delete saved deal "${address}"? This can’t be undone.`)) return;
+  const deals = getAllDeals();
+  delete deals[address];
+  setAllDeals(deals);
+  if (currentDealAddress === address) {
+    currentDealAddress = null;
+    updateDealBadge();
+  }
+  renderDealsPanel();
+}
+
+function toggleDealsPanel() {
+  const panel = $('dealsPanel');
+  if (panel.classList.contains('show')) {
+    panel.classList.remove('show');
+  } else {
+    renderDealsPanel();
+    panel.classList.add('show');
+  }
+}
+
+function renderDealsPanel() {
+  const panel = $('dealsPanel');
+  const deals = getAllDeals();
+  const list = Object.entries(deals).sort((a, b) =>
+    (b[1].savedAt || '').localeCompare(a[1].savedAt || '')
+  );
+  if (list.length === 0) {
+    panel.innerHTML = '<h5>Saved deals</h5><div class="deals-empty">No saved deals yet. Fill in the property address and click "Save deal" to add one.</div>';
+    return;
+  }
+  const rows = list.map(([addr, info]) => {
+    const date = info.savedAt ? new Date(info.savedAt).toLocaleString('en-CA', {
+      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    }) : '';
+    const safeAddr = escapeHtml(addr);
+    const isCurrent = addr === currentDealAddress;
+    return `<div class="deal-item">
+      <button class="deal-load${isCurrent ? ' current' : ''}" data-addr="${safeAddr}">
+        <span>${safeAddr}</span><span class="deal-date">${date}</span>
+      </button>
+      <button class="deal-delete" data-addr="${safeAddr}" title="Delete">×</button>
+    </div>`;
+  }).join('');
+  panel.innerHTML = `<h5>Saved deals (${list.length})</h5>${rows}`;
+  // Wire up clicks (event delegation, avoids escaping issues with quotes in addresses)
+  panel.querySelectorAll('.deal-load').forEach(btn => {
+    btn.addEventListener('click', () => loadDeal(btn.dataset.addr));
+  });
+  panel.querySelectorAll('.deal-delete').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); deleteDeal(btn.dataset.addr); });
+  });
+}
+
+function updateDealBadge() {
+  const badge = $('currentDealBadge');
+  if (!badge) return;
+  if (currentDealAddress) {
+    badge.style.display = '';
+    badge.textContent = shortAddr(currentDealAddress);
+    badge.title = currentDealAddress;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function shortAddr(s) {
+  s = String(s || '').trim();
+  return s.length > 40 ? s.slice(0, 38) + '…' : s;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 function clearForm() {
-  if (!confirm('Clear the entire form? Your saved draft will not be deleted.')) return;
+  if (!confirm('Start a new blank deal? Saved deals stay safe in "My deals".')) return;
   document.querySelectorAll('input, textarea').forEach(el => {
-    if (el.id && (el.id.startsWith('prof_') || el.id === 'pct1' || el.id === 'pct2')) return;
+    if (el.id && (el.id.startsWith('prof_') || el.id === 'pct1' || el.id === 'pct2' ||
+                  el.id === 'listing_pct1' || el.id === 'listing_pct2' ||
+                  el.id === 'coop_pct1' || el.id === 'coop_pct2')) return;
     if (el.type === 'hidden') return;
     el.value = '';
   });
@@ -1109,6 +1278,8 @@ function clearForm() {
     $(tid).querySelector('tbody').innerHTML = '';
     addAgentRow(tid);
   });
+  currentDealAddress = null;
+  updateDealBadge();
   recompute();
 }
 
@@ -1121,32 +1292,77 @@ function flashSaved(msg = 'Saved') {
 }
 
 // ---- PDF download ----
-// Letter paper is 215.9mm x 279.4mm. We use 12mm margins (≈ 0.47"), so the safe
-// content area is 191.9mm wide. We render at 760px wide; html2pdf scales it
-// down by ~3.97x to fit. Stripping the page's screen border/shadow stops the
-// edges from being clipped at the captured canvas boundary.
-function downloadPDF() {
+// Captures the page at its natural width (max ~920px) and lets jsPDF scale
+// it to fit a Letter portrait page with 12mm margins. Screen-only chrome
+// (toolbar, mode bar, profile panel, shadow, rounded border) is hidden via
+// the .pdf-render class while the snapshot is taken.
+async function downloadPDF() {
   const el = $('page');
+  const btn = document.querySelector('.toolbar button.primary');
   const propAddr = ($('property_address').value || 'transaction').replace(/[^a-zA-Z0-9-_]+/g, '_').slice(0, 40);
   const date = $('todays_date').value || todayISO();
 
+  if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
+
   el.classList.add('pdf-render');
-  // Scroll to top so html2canvas captures from y=0
   window.scrollTo(0, 0);
 
+  // Give the browser a tick to apply the class change before capture
+  await new Promise(r => setTimeout(r, 80));
+
   const opts = {
-    margin: [12, 12, 12, 12],
+    margin: [12, 10, 12, 10],
     filename: `Transaction_Record_${propAddr}_${date}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: {
       scale: 2,
       useCORS: true,
       backgroundColor: '#ffffff',
-      width: 760,
-      windowWidth: 800,
-      scrollY: 0,
-      scrollX: 0,
       logging: false,
+      onclone: function(clonedDoc) {
+        // Replace inputs/textareas with plain text so values always render
+        clonedDoc.querySelectorAll('input').forEach(input => {
+          if (input.type === 'file' || input.type === 'hidden') return;
+          const span = clonedDoc.createElement('span');
+          let val = input.value || '';
+          if (input.type === 'date' && val) {
+            // Format YYYY-MM-DD as readable date
+            const parts = val.split('-');
+            if (parts.length === 3) val = `${parts[2]}/${parts[1]}/${parts[0]}`;
+          }
+          span.textContent = val;
+          span.style.display = 'inline-block';
+          span.style.width = '100%';
+          span.style.minHeight = '1.3em';
+          span.style.padding = '4px 2px';
+          span.style.borderBottom = '1px solid #333';
+          span.style.fontSize = '13px';
+          span.style.fontFamily = 'Helvetica, Arial, sans-serif';
+          span.style.color = '#000';
+          input.parentNode.replaceChild(span, input);
+        });
+        clonedDoc.querySelectorAll('textarea').forEach(ta => {
+          const div = clonedDoc.createElement('div');
+          div.textContent = ta.value || '';
+          div.style.minHeight = '1.3em';
+          div.style.padding = '4px 2px';
+          div.style.borderBottom = '1px solid #333';
+          div.style.fontSize = '13px';
+          div.style.fontFamily = 'Helvetica, Arial, sans-serif';
+          div.style.whiteSpace = 'pre-wrap';
+          div.style.color = '#000';
+          ta.parentNode.replaceChild(div, ta);
+        });
+        // Inside agent tables, kill the bottom border styling that the global rule applies
+        clonedDoc.querySelectorAll('table.agents span, table.agents div').forEach(node => {
+          node.style.borderBottom = 'none';
+          node.style.padding = '6px';
+        });
+        // Inside computed cells and gst toggle, no bottom border either
+        clonedDoc.querySelectorAll('.computed span, .gst-toggle span, .donation-options span').forEach(node => {
+          node.style.borderBottom = 'none';
+        });
+      },
     },
     jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait', compress: true },
     pagebreak: {
@@ -1160,12 +1376,15 @@ function downloadPDF() {
     },
   };
 
-  html2pdf().set(opts).from(el).save().then(() => {
+  try {
+    await html2pdf().set(opts).from(el).save();
+  } catch (err) {
+    console.error('PDF generation failed:', err);
+    alert('PDF generation failed. Try the Print / Save as PDF button instead.');
+  } finally {
     el.classList.remove('pdf-render');
-  }).catch((err) => {
-    console.error(err);
-    el.classList.remove('pdf-render');
-  });
+    if (btn) { btn.disabled = false; btn.textContent = 'Download PDF'; }
+  }
 }
 
 // ---- Auto-save on every input ----
@@ -1178,10 +1397,19 @@ function init() {
   addAgentRow('table_listing');
   addAgentRow('table_selling');
   addAgentRow('table_referral');
-  // Restore draft if it exists
+  // Restore working draft if it exists, and reconnect to a saved deal
+  // by matching the property address.
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) apply(JSON.parse(raw));
+    if (raw) {
+      apply(JSON.parse(raw));
+      const addr = ($('property_address').value || '').trim();
+      const deals = getAllDeals();
+      if (addr && deals[addr]) {
+        currentDealAddress = addr;
+        updateDealBadge();
+      }
+    }
   } catch(e) {}
   recompute();
 }
