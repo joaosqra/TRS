@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transaction Record Sheet — Century 21 In Town Realty</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%23b69b6a'/><text x='32' y='46' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='36' font-weight='700'>21</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --c21-gold: #b69b6a;
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #d6d6d6;
+    --soft: #f6f4ef;
+    --accent: #b91c1c;
+    --green: #166534;
+    --bg: #fafaf7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: white;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toolbar .title { font-weight: 600; margin-right: auto; color: var(--muted); font-size: 13px; }
+  .toolbar button {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    transition: all 0.15s;
+  }
+  .toolbar button:hover { background: var(--soft); border-color: var(--c21-gold); }
+  .toolbar button.primary { background: var(--c21-gold); color: white; border-color: var(--c21-gold); }
+  .toolbar button.primary:hover { background: #a08658; }
+  .toolbar button.danger { color: var(--accent); }
+  .save-indicator {
+    font-size: 12px;
+    color: var(--green);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-indicator.show { opacity: 1; }
+
+  .mode-bar {
+    background: var(--soft);
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .mode-bar label { font-weight: 600; font-size: 13px; }
+  .mode-options { display: flex; gap: 6px; }
+  .mode-options button {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .mode-options button.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .mode-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 8px;
+  }
+
+  .page {
+    max-width: 920px;
+    margin: 24px auto;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    padding: 32px 40px;
+  }
+
+  .doc-header {
+    display: grid;
+    grid-template-columns: 160px 1fr 160px;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 18px;
+  }
+  .logo-block { color: var(--c21-gold); }
+  .logo-block .c21 { font-weight: 700; letter-spacing: 2px; font-size: 22px; }
+  .logo-block .sub { font-size: 11px; letter-spacing: 1px; margin-top: 2px; }
+  .doc-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .logo-spacer { /* keeps the title visually centred */ }
+
+  .top-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .field input, .field textarea, .field select {
+    border: none;
+    border-bottom: 1px solid var(--line);
+    padding: 5px 2px;
+    font-size: 14px;
+    font-family: inherit;
+    background: transparent;
+    transition: border-color 0.15s;
+    width: 100%;
+    color: var(--ink);
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none;
+    border-bottom-color: var(--c21-gold);
+    background: #fffcf5;
+  }
+  .field textarea {
+    resize: none;
+    overflow: hidden;
+    min-height: 22px;
+    line-height: 1.4;
+  }
+  input[type="date"] { color: var(--ink); }
+  input[type="number"] { -moz-appearance: textfield; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--ink);
+    margin-bottom: 18px;
+  }
+  .party {
+    padding: 12px 14px;
+    transition: opacity 0.2s;
+  }
+  .party.seller { border-right: 1px solid var(--ink); }
+  .party h3 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .party.dim { opacity: 0.45; }
+  .party.dim:hover { opacity: 1; }
+  .party .field { margin-bottom: 8px; }
+  .party .field:last-child { margin-bottom: 0; }
+  .party .field label.required { color: var(--accent); }
+
+  .property-section { margin-bottom: 16px; }
+  .row {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .row-1 { grid-template-columns: 1fr; }
+  .row-2 { grid-template-columns: 1fr 1fr; }
+  .row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .row-price { grid-template-columns: 2fr 1fr 1.5fr; }
+  .row-mgmt { grid-template-columns: 2fr 1fr; }
+
+  .gst-toggle {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding-top: 18px;
+  }
+  .gst-toggle button {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .gst-toggle button.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+
+  .commission-box {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .commission-box h4 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+  }
+  .commission-formula {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1.2fr;
+    gap: 12px;
+    align-items: end;
+  }
+  .computed {
+    background: white;
+    border: 1px dashed var(--c21-gold);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .computed.muted { color: var(--muted); font-weight: 500; }
+  .bcrea-tag {
+    font-size: 10px;
+    background: var(--c21-gold);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  .split-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .split-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .split-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .split-head > span:first-child {
+    color: var(--ink);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .split-rates {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .split-rates input {
+    width: 44px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2px 4px;
+    font-size: 11px;
+    text-align: right;
+    font-family: inherit;
+    background: transparent;
+  }
+  .split-rates input:focus { outline: 1px solid var(--c21-gold); border-color: var(--c21-gold); }
+  .split-amount {
+    font-size: 16px;
+    text-align: right;
+    padding: 8px 10px;
+  }
+
+  table.agents {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+  }
+  table.agents th {
+    background: var(--soft);
+    border: 1px solid var(--ink);
+    padding: 6px 8px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  table.agents td {
+    border: 1px solid var(--ink);
+    padding: 0;
+    vertical-align: top;
+  }
+  table.agents td input, table.agents td textarea {
+    border: none;
+    width: 100%;
+    padding: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: transparent;
+  }
+  table.agents td input:focus, table.agents td textarea:focus {
+    outline: 2px solid var(--c21-gold);
+    outline-offset: -2px;
+    background: #fffcf5;
+  }
+  table.agents td.computed-cell {
+    background: #fafaf7;
+    padding: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  table.agents td.computed-cell.has-value { color: var(--ink); font-weight: 600; }
+  .add-row {
+    background: none;
+    border: 1px dashed var(--line);
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .add-row:hover { border-color: var(--c21-gold); color: var(--ink); }
+  .row-delete {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+    opacity: 0.4;
+  }
+  .row-delete:hover { opacity: 1; }
+
+  .footer-section {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .testimonial { margin-bottom: 12px; }
+  .testimonial label { color: var(--accent); font-weight: 600; font-size: 13px; }
+  .donation { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .donation label { font-weight: 600; font-size: 13px; }
+  .donation-options { display: flex; gap: 8px; }
+  .donation-options button {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .donation-options button.active {
+    background: var(--c21-gold);
+    color: white;
+    border-color: var(--c21-gold);
+  }
+  .donation-other input {
+    width: 100px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  .helper {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Quick fill panel (agent profile) */
+  .profile-panel {
+    background: #fff8e8;
+    border: 1px solid var(--c21-gold);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .profile-panel.show { display: block; }
+  .profile-panel h4 { margin: 0 0 8px 0; font-size: 13px; }
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ----- PDF render: prevent any section from being split across pages ----- */
+  .pdf-render {
+    /* Strip screen-only chrome so nothing extends past the captured bounds */
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    max-width: 760px !important;   /* matches Letter content width comfortably */
+    width: 760px !important;
+    padding: 18px 22px !important;
+    background: #ffffff !important;
+  }
+  .pdf-render .doc-header,
+  .pdf-render .top-fields,
+  .pdf-render .parties,
+  .pdf-render .party,
+  .pdf-render .row,
+  .pdf-render .commission-box,
+  .pdf-render .split-card,
+  .pdf-render table.agents,
+  .pdf-render table.agents tr,
+  .pdf-render .footer-section,
+  .pdf-render .field {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .pdf-render h4 { page-break-after: avoid; break-after: avoid; }
+  .pdf-render .helper { display: none; }
+  .pdf-render .toolbar, .pdf-render .mode-bar, .pdf-render .add-row, .pdf-render .row-delete, .pdf-render .profile-panel { display: none !important; }
+  /* Make sure inputs print their values rather than placeholder boxes */
+  .pdf-render input, .pdf-render textarea, .pdf-render select {
+    color: #000 !important;
+    -webkit-text-fill-color: #000 !important;
+  }
+
+  /* ----- Print styles: match the original layout ----- */
+  @media print {
+    body { background: white; }
+    .toolbar, .mode-bar, .add-row, .row-delete, .profile-panel, .helper { display: none !important; }
+    .page {
+      max-width: 100%;
+      margin: 0;
+      border: none;
+      box-shadow: none;
+      padding: 16mm 14mm;
+    }
+    .field input, .field textarea, .field select {
+      border-bottom: 1px solid #333;
+    }
+    table.agents td input, table.agents td textarea { padding: 6px; }
+    .commission-box, .donation-options button.active {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .party.dim { opacity: 1; }
+    @page { size: letter; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="title">Transaction Record Sheet</span>
+  <span class="save-indicator" id="saveIndicator">Saved</span>
+  <button onclick="toggleProfile()">Agent profile</button>
+  <button onclick="saveDraft()">Save draft</button>
+  <button onclick="loadDraft()">Load draft</button>
+  <button class="danger" onclick="clearForm()">Clear</button>
+  <button onclick="window.print()">Print / Save as PDF</button>
+  <button class="primary" onclick="downloadPDF()">Download PDF</button>
+</div>
+
+<div class="mode-bar">
+  <label>I'm representing the:</label>
+  <div class="mode-options">
+    <button data-mode="seller" onclick="setMode('seller')">Listing side (Seller)</button>
+    <button data-mode="buyer" onclick="setMode('buyer')">Buying side (Buyer)</button>
+    <button data-mode="both" class="active" onclick="setMode('both')">Both sides</button>
+  </div>
+  <span class="mode-hint" id="modeHint">Both columns active.</span>
+</div>
+
+<div class="page" id="page">
+
+  <div class="profile-panel" id="profilePanel">
+    <h4>Your agent profile (auto-fills the listing/selling agent line)</h4>
+    <div class="profile-grid">
+      <div class="field"><label>Your name</label><input type="text" id="prof_name" placeholder="João Siqueira"></div>
+      <div class="field"><label>Brokerage</label><input type="text" id="prof_brokerage" value="Century 21 In Town Realty"></div>
+      <div class="field"><label>Default % first $100k</label><input type="number" id="prof_pct1" value="7" step="0.01"></div>
+      <div class="field"><label>Default % on balance</label><input type="number" id="prof_pct2" value="2.5" step="0.01"></div>
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button onclick="saveProfile()">Save profile</button>
+      <button onclick="applyProfileToForm()">Apply to current form</button>
+    </div>
+  </div>
+
+  <div class="doc-header">
+    <div class="logo-block">
+      <div class="c21">CENTURY 21</div>
+      <div class="sub">In Town Realty</div>
+    </div>
+    <div class="doc-title">Transaction Record Sheet</div>
+    <div class="logo-spacer"></div>
+  </div>
+
+  <div class="top-fields">
+    <div class="field">
+      <label>Today's date</label>
+      <input type="date" id="todays_date">
+    </div>
+    <div class="field">
+      <label>Date of Acceptance</label>
+      <input type="date" id="acceptance_date">
+    </div>
+    <div class="field">
+      <label>MLS #</label>
+      <input type="text" id="mls" placeholder="R1234567">
+    </div>
+  </div>
+
+  <div class="parties">
+    <div class="party seller" id="party_seller">
+      <h3>Seller's Information</h3>
+      <div class="field"><label>Full Legal Name(s)</label><textarea data-grow rows="1" id="seller_name"></textarea></div>
+      <div class="field"><label>Address</label><textarea data-grow rows="1" id="seller_address"></textarea></div>
+      <div class="field"><label>Phone #</label><input type="text" id="seller_phone"></div>
+      <div class="field"><label class="required">Email Address</label><input type="email" id="seller_email"></div>
+      <div class="field"><label>Lawyer / Notary</label><input type="text" id="seller_lawyer"></div>
+      <div class="field"><label>Lawyer's Address</label><textarea data-grow rows="1" id="seller_lawyer_address"></textarea></div>
+      <div class="field"><label>Lawyer's Phone / Fax</label><input type="text" id="seller_lawyer_phone"></div>
+      <div class="field"><label>Lawyer's Email</label><input type="email" id="seller_lawyer_email"></div>
+    </div>
+    <div class="party buyer" id="party_buyer">
+      <h3>Buyer's Information</h3>
+      <div class="field"><label>Full Legal Name(s)</label><textarea data-grow rows="1" id="buyer_name"></textarea></div>
+      <div class="field"><label>Address</label><textarea data-grow rows="1" id="buyer_address"></textarea></div>
+      <div class="field"><label>Phone #</label><input type="text" id="buyer_phone"></div>
+      <div class="field"><label class="required">Email Address</label><input type="email" id="buyer_email"></div>
+      <div class="field"><label>Lawyer / Notary</label><input type="text" id="buyer_lawyer"></div>
+      <div class="field"><label>Lawyer's Address</label><textarea data-grow rows="1" id="buyer_lawyer_address"></textarea></div>
+      <div class="field"><label>Lawyer's Phone / Fax</label><input type="text" id="buyer_lawyer_phone"></div>
+      <div class="field"><label>Lawyer's Email</label><input type="email" id="buyer_lawyer_email"></div>
+    </div>
+  </div>
+
+  <div class="property-section">
+    <div class="row row-1">
+      <div class="field"><label>Property Address</label><textarea data-grow rows="1" id="property_address"></textarea></div>
+    </div>
+    <div class="row row-1">
+      <div class="field"><label>Legal Description</label><textarea data-grow rows="1" id="legal_description"></textarea></div>
+    </div>
+    <div class="row row-price">
+      <div class="field">
+        <label>Sale Price</label>
+        <input type="text" id="sale_price" placeholder="$0" inputmode="decimal" oninput="onCurrencyInput(this); recompute();">
+      </div>
+      <div class="field">
+        <label>GST Included?</label>
+        <div class="gst-toggle">
+          <button type="button" data-gst="yes" onclick="setGST('yes')">Yes</button>
+          <button type="button" data-gst="no" class="active" onclick="setGST('no')">No</button>
+          <input type="hidden" id="gst_included" value="No">
+        </div>
+      </div>
+      <div class="field">
+        <label>Deposit</label>
+        <input type="text" id="deposit" placeholder="$0" inputmode="decimal" oninput="onCurrencyInput(this);">
+      </div>
+    </div>
+
+    <div class="row row-2">
+      <div class="field"><label>Subject Removal Date</label><input type="date" id="subject_removal_date"></div>
+      <div class="field"><label>Final Date</label><input type="date" id="final_date"></div>
+    </div>
+    <div class="row row-3">
+      <div class="field"><label>Possession Date</label><input type="date" id="possession_date" onchange="cascadeDates(this)"></div>
+      <div class="field"><label>Adjustment Date</label><input type="date" id="adjustment_date" onchange="cascadeDates(this)"></div>
+      <div class="field"><label>Completion Date</label><input type="date" id="completion_date" onchange="cascadeDates(this)"></div>
+    </div>
+    <div class="helper" style="margin-top:-4px; margin-bottom:10px;">Tip: set one of the three dates and the other empty ones copy automatically.</div>
+
+    <div class="row row-mgmt">
+      <div class="field"><label>Property Management Company</label><input type="text" id="pmc"></div>
+      <div class="field"><label>PMC Phone #</label><input type="text" id="pmc_phone"></div>
+    </div>
+  </div>
+
+  <div class="commission-box">
+    <h4>Commission Calculator <span class="bcrea-tag">BCREA default</span></h4>
+    <div class="commission-formula">
+      <div class="field">
+        <label>Gross % on first $100k</label>
+        <input type="number" id="pct1" value="7" step="0.01" oninput="recompute()">
+      </div>
+      <div class="field">
+        <label>Gross % on balance</label>
+        <input type="number" id="pct2" value="2.5" step="0.01" oninput="recompute()">
+      </div>
+      <div class="field">
+        <label>Or agreed flat $</label>
+        <input type="text" id="agreed_amount" inputmode="decimal" oninput="onCurrencyInput(this); recompute();" placeholder="overrides %">
+      </div>
+      <div class="field">
+        <label>Gross Commission</label>
+        <div class="computed" id="gross_display">$0.00</div>
+      </div>
+    </div>
+
+    <div class="split-row">
+      <div class="split-card">
+        <div class="split-head">
+          <span>Listing Brokerage receives</span>
+          <span class="split-rates">
+            <input type="number" id="listing_pct1" value="3.78" step="0.01" oninput="recompute()"> % /
+            <input type="number" id="listing_pct2" value="1.35" step="0.01" oninput="recompute()"> %
+          </span>
+        </div>
+        <div class="computed split-amount" id="listing_display">$0.00</div>
+      </div>
+      <div class="split-card">
+        <div class="split-head">
+          <span>Cooperating Brokerage receives</span>
+          <span class="split-rates">
+            <input type="number" id="coop_pct1" value="3.22" step="0.01" oninput="recompute()"> % /
+            <input type="number" id="coop_pct2" value="1.15" step="0.01" oninput="recompute()"> %
+          </span>
+        </div>
+        <div class="computed split-amount" id="coop_display">$0.00</div>
+      </div>
+    </div>
+
+    <div class="helper" style="margin-top:10px;">Listing/Cooperating amounts auto-fill the first row of the agent tables. Edit any row to override; auto-fill stops once you change it. Adjust the % fields above for non-standard splits.</div>
+  </div>
+
+  <h4 style="margin:18px 0 8px 0; font-size:14px;">Listing Agent / Brokerage</h4>
+  <table class="agents" id="table_listing">
+    <thead>
+      <tr>
+        <th style="width:50%;">Name / Brokerage</th>
+        <th style="width:18%;">Commission</th>
+        <th style="width:12%;">GST (5%)</th>
+        <th style="width:18%;">Total</th>
+        <th style="width:2%;"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button class="add-row" onclick="addAgentRow('table_listing')">+ Add row</button>
+
+  <h4 style="margin:18px 0 8px 0; font-size:14px;">Selling and/or Buying Agent / Brokerage</h4>
+  <table class="agents" id="table_selling">
+    <thead>
+      <tr>
+        <th style="width:50%;">Name / Brokerage</th>
+        <th style="width:18%;">Commission</th>
+        <th style="width:12%;">GST (5%)</th>
+        <th style="width:18%;">Total</th>
+        <th style="width:2%;"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button class="add-row" onclick="addAgentRow('table_selling')">+ Add row</button>
+
+  <h4 style="margin:18px 0 8px 0; font-size:14px;">Referral(s)</h4>
+  <table class="agents" id="table_referral">
+    <thead>
+      <tr>
+        <th style="width:50%;">Referral</th>
+        <th style="width:18%;">Commission</th>
+        <th style="width:12%;">GST (5%)</th>
+        <th style="width:18%;">Total</th>
+        <th style="width:2%;"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button class="add-row" onclick="addAgentRow('table_referral')">+ Add row</button>
+
+  <div class="footer-section">
+    <div class="testimonial">
+      <div class="field">
+        <label>Client(s) Email Address (for Testimonial Tree survey only)</label>
+        <input type="email" id="testimonial_email">
+      </div>
+    </div>
+    <div class="donation">
+      <label>Easter Seals Donation:</label>
+      <div class="donation-options" id="donation_options">
+        <button type="button" data-val="25" onclick="setDonation(25)">$25</button>
+        <button type="button" data-val="50" onclick="setDonation(50)">$50</button>
+        <button type="button" data-val="100" onclick="setDonation(100)">$100</button>
+        <button type="button" data-val="0" onclick="setDonation(0)">None</button>
+      </div>
+      <div class="donation-other">
+        <input type="number" id="donation_other" placeholder="Other $" oninput="setDonationOther(this.value)">
+      </div>
+      <input type="hidden" id="donation_amount" value="0">
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'c21_transaction_draft_v1';
+const PROFILE_KEY = 'c21_agent_profile_v1';
+let mode = 'both';
+
+function $(id) { return document.getElementById(id); }
+function fmt(n) {
+  if (isNaN(n) || n === null || n === '') return '$0.00';
+  return '$' + Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function rawNum(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  return num(String(el.value || '').replace(/[^0-9.\-]/g, ''));
+}
+
+// Live currency formatting that preserves cursor position
+function onCurrencyInput(input) {
+  const before = input.value;
+  const cursorPos = input.selectionStart || 0;
+  // Count digits/dot to the left of cursor
+  let digitsLeft = 0;
+  for (let i = 0; i < cursorPos; i++) {
+    if (/[0-9.]/.test(before[i])) digitsLeft++;
+  }
+  let digits = before.replace(/[^0-9.]/g, '');
+  if (!digits) { input.value = ''; return; }
+  // Only one decimal allowed
+  const firstDot = digits.indexOf('.');
+  if (firstDot !== -1) {
+    digits = digits.slice(0, firstDot + 1) + digits.slice(firstDot + 1).replace(/\./g, '');
+  }
+  const [intPart, decPart] = digits.split('.');
+  const intNum = intPart === '' ? 0 : parseInt(intPart, 10);
+  let formatted = '$' + intNum.toLocaleString('en-CA');
+  if (decPart !== undefined) formatted += '.' + decPart.slice(0, 2);
+  input.value = formatted;
+  // Restore cursor: walk formatted string, count digits, stop after digitsLeft
+  let newPos = formatted.length, count = 0;
+  for (let i = 0; i < formatted.length; i++) {
+    if (/[0-9.]/.test(formatted[i])) {
+      count++;
+      if (count >= digitsLeft) { newPos = i + 1; break; }
+    }
+  }
+  input.setSelectionRange(newPos, newPos);
+}
+
+// ---- Auto-grow textareas ----
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+document.querySelectorAll('textarea[data-grow]').forEach(t => {
+  t.addEventListener('input', () => autoGrow(t));
+});
+
+// ---- Date helpers ----
+function todayISO() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+$('todays_date').value = todayISO();
+
+function cascadeDates(source) {
+  const ids = ['possession_date', 'adjustment_date', 'completion_date'];
+  const val = source.value;
+  if (!val) return;
+  ids.forEach(id => {
+    if (id !== source.id && !$(id).value) $(id).value = val;
+  });
+  scheduleSave();
+}
+
+// ---- Mode (seller / buyer / both) ----
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-options button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === m);
+  });
+  const seller = $('party_seller');
+  const buyer = $('party_buyer');
+  seller.classList.remove('dim');
+  buyer.classList.remove('dim');
+  const hint = $('modeHint');
+  if (m === 'seller') {
+    buyer.classList.add('dim');
+    hint.textContent = "Buyer column dimmed; fill what you have.";
+  } else if (m === 'buyer') {
+    seller.classList.add('dim');
+    hint.textContent = "Seller column dimmed; fill what you have.";
+  } else {
+    hint.textContent = "Both columns active.";
+  }
+  scheduleSave();
+}
+
+// ---- GST toggle ----
+function setGST(v) {
+  document.querySelectorAll('.gst-toggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.gst === v);
+  });
+  $('gst_included').value = v === 'yes' ? 'Yes' : 'No';
+  scheduleSave();
+}
+
+// ---- Donation ----
+function setDonation(v) {
+  $('donation_amount').value = v;
+  $('donation_other').value = '';
+  document.querySelectorAll('#donation_options button').forEach(b => {
+    b.classList.toggle('active', String(b.dataset.val) === String(v));
+  });
+  scheduleSave();
+}
+function setDonationOther(v) {
+  $('donation_amount').value = v || 0;
+  document.querySelectorAll('#donation_options button').forEach(b => b.classList.remove('active'));
+  scheduleSave();
+}
+
+// ---- Commission engine ----
+function computeGross() {
+  const agreed = rawNum('agreed_amount');
+  if (agreed > 0) return agreed;
+  const sale = rawNum('sale_price');
+  if (sale <= 0) return 0;
+  const p1 = num($('pct1').value) / 100;
+  const p2 = num($('pct2').value) / 100;
+  const first = Math.min(sale, 100000) * p1;
+  const rest = Math.max(0, sale - 100000) * p2;
+  return first + rest;
+}
+
+function computeSplit() {
+  // Split is derived from sale price directly, not from gross — lets you
+  // change one side without throwing off the other.
+  const sale = rawNum('sale_price');
+  const first100k = Math.min(sale, 100000);
+  const balance = Math.max(0, sale - 100000);
+  const listing = first100k * (num($('listing_pct1').value) / 100) + balance * (num($('listing_pct2').value) / 100);
+  const coop = first100k * (num($('coop_pct1').value) / 100) + balance * (num($('coop_pct2').value) / 100);
+  return { listing, coop };
+}
+
+// Auto-fill first row of an agent table with a dollar amount.
+// Skips if user has already typed something different (data-autofilled flag).
+function autoFillFirstRow(tableId, amount) {
+  const tbody = $(tableId).querySelector('tbody');
+  if (!tbody.children.length) addAgentRow(tableId);
+  const tr = tbody.children[0];
+  const commEl = tr.querySelector('.ag-comm');
+  const isEmpty = !commEl.value;
+  const wasAuto = commEl.dataset.autofilled === '1';
+  if (isEmpty || wasAuto) {
+    if (amount > 0) {
+      commEl.value = '$' + amount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      commEl.dataset.autofilled = '1';
+    } else {
+      if (wasAuto) commEl.value = '';
+      delete commEl.dataset.autofilled;
+    }
+    updateRow(tr);
+  }
+}
+
+function recompute() {
+  const gross = computeGross();
+  $('gross_display').textContent = fmt(gross);
+  $('gross_display').classList.toggle('muted', gross === 0);
+
+  const split = computeSplit();
+  $('listing_display').textContent = fmt(split.listing);
+  $('listing_display').classList.toggle('muted', split.listing === 0);
+  $('coop_display').textContent = fmt(split.coop);
+  $('coop_display').classList.toggle('muted', split.coop === 0);
+
+  // Push split amounts into agent rows (only if user hasn't overridden)
+  autoFillFirstRow('table_listing', split.listing);
+  autoFillFirstRow('table_selling', split.coop);
+
+  // Recompute every agent row (GST/total)
+  document.querySelectorAll('.agent-row').forEach(row => updateRow(row));
+  scheduleSave();
+}
+
+// ---- Agent rows ----
+function addAgentRow(tableId, data = {}) {
+  const tbody = $(tableId).querySelector('tbody');
+  const tr = document.createElement('tr');
+  tr.className = 'agent-row';
+  tr.innerHTML = `
+    <td><textarea data-grow rows="1" class="ag-name" placeholder="Name / Brokerage"></textarea></td>
+    <td>
+      <input type="text" class="ag-comm" placeholder="$ or %" />
+    </td>
+    <td class="computed-cell ag-gst-cell">$0.00</td>
+    <td class="computed-cell ag-total-cell">$0.00</td>
+    <td><button class="row-delete" onclick="this.closest('tr').remove(); recompute();" title="Delete row">×</button></td>
+  `;
+  tbody.appendChild(tr);
+
+  const nameEl = tr.querySelector('.ag-name');
+  nameEl.value = data.name || '';
+  nameEl.addEventListener('input', () => { autoGrow(nameEl); scheduleSave(); });
+  autoGrow(nameEl);
+
+  const commEl = tr.querySelector('.ag-comm');
+  commEl.value = data.comm || '';
+  commEl.addEventListener('input', () => {
+    // User edit cancels any auto-fill linkage for this cell
+    delete commEl.dataset.autofilled;
+    updateRow(tr);
+    scheduleSave();
+  });
+
+  updateRow(tr);
+  return tr;
+}
+
+function parseCommissionInput(input, gross) {
+  // Accept "3.255%", "3.255 %", "0.5%", "1500", "$1500", "1,500"
+  if (!input) return 0;
+  const trimmed = String(input).trim();
+  if (trimmed.includes('%')) {
+    const pct = num(trimmed.replace(/[^0-9.\-]/g, ''));
+    return gross * (pct / 100);
+  }
+  const clean = trimmed.replace(/[^0-9.\-]/g, '');
+  return num(clean);
+}
+
+function updateRow(tr) {
+  const gross = computeGross();
+  const input = tr.querySelector('.ag-comm').value;
+  const commission = parseCommissionInput(input, gross);
+  const gst = commission * 0.05;
+  const total = commission + gst;
+  const gstCell = tr.querySelector('.ag-gst-cell');
+  const totalCell = tr.querySelector('.ag-total-cell');
+  gstCell.textContent = fmt(gst);
+  totalCell.textContent = fmt(total);
+  gstCell.classList.toggle('has-value', commission > 0);
+  totalCell.classList.toggle('has-value', commission > 0);
+}
+
+// ---- Profile (saved agent info) ----
+function toggleProfile() {
+  $('profilePanel').classList.toggle('show');
+}
+function saveProfile() {
+  const profile = {
+    name: $('prof_name').value,
+    brokerage: $('prof_brokerage').value,
+    pct1: $('prof_pct1').value,
+    pct2: $('prof_pct2').value,
+  };
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch(e) {}
+  flashSaved('Profile saved');
+}
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p.name) $('prof_name').value = p.name;
+    if (p.brokerage) $('prof_brokerage').value = p.brokerage;
+    if (p.pct1) $('prof_pct1').value = p.pct1;
+    if (p.pct2) $('prof_pct2').value = p.pct2;
+    return p;
+  } catch(e) { return null; }
+}
+function applyProfileToForm() {
+  const p = {
+    name: $('prof_name').value,
+    brokerage: $('prof_brokerage').value,
+    pct1: $('prof_pct1').value,
+    pct2: $('prof_pct2').value,
+  };
+  if (p.pct1) $('pct1').value = p.pct1;
+  if (p.pct2) $('pct2').value = p.pct2;
+  // Insert a default row in the matching agent table if empty
+  const targetTable = (mode === 'buyer') ? 'table_selling' : 'table_listing';
+  const tbody = $(targetTable).querySelector('tbody');
+  if (tbody.children.length === 0 || (tbody.children.length === 1 && !tbody.querySelector('.ag-name').value)) {
+    tbody.innerHTML = '';
+    const nameStr = [p.name, p.brokerage].filter(Boolean).join(' / ');
+    addAgentRow(targetTable, { name: nameStr, comm: '' });
+  }
+  recompute();
+  flashSaved('Profile applied');
+}
+
+// ---- Save / load draft ----
+function collect() {
+  const data = {};
+  document.querySelectorAll('input, textarea, select').forEach(el => {
+    if (!el.id) return;
+    data[el.id] = el.value;
+  });
+  data.mode = mode;
+  data.rows = {};
+  ['table_listing', 'table_selling', 'table_referral'].forEach(tid => {
+    data.rows[tid] = [];
+    $(tid).querySelectorAll('.agent-row').forEach(tr => {
+      data.rows[tid].push({
+        name: tr.querySelector('.ag-name').value,
+        comm: tr.querySelector('.ag-comm').value,
+      });
+    });
+  });
+  return data;
+}
+
+function apply(data) {
+  if (!data) return;
+  Object.keys(data).forEach(k => {
+    if (k === 'mode' || k === 'rows') return;
+    const el = $(k);
+    if (el) el.value = data[k];
+  });
+  // Sync GST toggle UI
+  const gstVal = ($('gst_included').value || 'No').toLowerCase() === 'yes' ? 'yes' : 'no';
+  setGST(gstVal);
+  // Donation
+  const d = num($('donation_amount').value);
+  if ([25, 50, 100, 0].includes(d)) setDonation(d);
+  else if (d > 0) { $('donation_other').value = d; setDonationOther(d); }
+  // Mode
+  if (data.mode) setMode(data.mode);
+  // Rows
+  ['table_listing', 'table_selling', 'table_referral'].forEach(tid => {
+    $(tid).querySelector('tbody').innerHTML = '';
+    const arr = (data.rows && data.rows[tid]) || [];
+    if (arr.length === 0) addAgentRow(tid);
+    else arr.forEach(r => addAgentRow(tid, r));
+  });
+  // Auto-grow all
+  document.querySelectorAll('textarea[data-grow]').forEach(autoGrow);
+  recompute();
+}
+
+let saveTimer;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(collect()));
+      flashSaved();
+    } catch(e) {}
+  }, 500);
+}
+
+function saveDraft() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collect()));
+    flashSaved('Draft saved');
+  } catch(e) { alert('Could not save draft.'); }
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { alert('No saved draft found.'); return; }
+    apply(JSON.parse(raw));
+    flashSaved('Draft loaded');
+  } catch(e) { alert('Could not load draft.'); }
+}
+
+function clearForm() {
+  if (!confirm('Clear the entire form? Your saved draft will not be deleted.')) return;
+  document.querySelectorAll('input, textarea').forEach(el => {
+    if (el.id && (el.id.startsWith('prof_') || el.id === 'pct1' || el.id === 'pct2')) return;
+    if (el.type === 'hidden') return;
+    el.value = '';
+  });
+  $('todays_date').value = todayISO();
+  $('gst_included').value = 'No';
+  setGST('no');
+  $('donation_amount').value = 0;
+  setDonation(0);
+  ['table_listing', 'table_selling', 'table_referral'].forEach(tid => {
+    $(tid).querySelector('tbody').innerHTML = '';
+    addAgentRow(tid);
+  });
+  recompute();
+}
+
+function flashSaved(msg = 'Saved') {
+  const el = $('saveIndicator');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+// ---- PDF download ----
+// Letter paper is 215.9mm x 279.4mm. We use 12mm margins (≈ 0.47"), so the safe
+// content area is 191.9mm wide. We render at 760px wide; html2pdf scales it
+// down by ~3.97x to fit. Stripping the page's screen border/shadow stops the
+// edges from being clipped at the captured canvas boundary.
+function downloadPDF() {
+  const el = $('page');
+  const propAddr = ($('property_address').value || 'transaction').replace(/[^a-zA-Z0-9-_]+/g, '_').slice(0, 40);
+  const date = $('todays_date').value || todayISO();
+
+  el.classList.add('pdf-render');
+  // Scroll to top so html2canvas captures from y=0
+  window.scrollTo(0, 0);
+
+  const opts = {
+    margin: [12, 12, 12, 12],
+    filename: `Transaction_Record_${propAddr}_${date}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      width: 760,
+      windowWidth: 800,
+      scrollY: 0,
+      scrollX: 0,
+      logging: false,
+    },
+    jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait', compress: true },
+    pagebreak: {
+      mode: ['avoid-all', 'css', 'legacy'],
+      avoid: [
+        '.doc-header', '.top-fields', '.parties', '.party',
+        '.row', '.commission-box', '.split-card',
+        'table.agents', 'table.agents tr', 'table.agents thead',
+        '.footer-section', 'h4'
+      ],
+    },
+  };
+
+  html2pdf().set(opts).from(el).save().then(() => {
+    el.classList.remove('pdf-render');
+  }).catch((err) => {
+    console.error(err);
+    el.classList.remove('pdf-render');
+  });
+}
+
+// ---- Auto-save on every input ----
+document.addEventListener('input', scheduleSave);
+
+// ---- Init ----
+function init() {
+  loadProfile();
+  // Start with one row in each table
+  addAgentRow('table_listing');
+  addAgentRow('table_selling');
+  addAgentRow('table_referral');
+  // Restore draft if it exists
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) apply(JSON.parse(raw));
+  } catch(e) {}
+  recompute();
+}
+init();
+</script>
+
+</body>
+</html>
