@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Transaction Record Sheet — Century 21 In Town Realty</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%23b69b6a'/><text x='32' y='46' text-anchor='middle' fill='%23ffffff' font-family='Georgia,serif' font-size='36' font-weight='700'>21</text></svg>">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   :root {
     --c21-gold: #b69b6a;
@@ -55,6 +54,16 @@
   .toolbar button.primary { background: var(--c21-gold); color: white; border-color: var(--c21-gold); }
   .toolbar button.primary:hover { background: #a08658; }
   .toolbar button.danger { color: var(--accent); }
+  .toolbar .icon-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .toolbar .icon-btn svg { width: 18px; height: 18px; }
+  .toolbar .icon-btn.primary svg { stroke: white; }
   .save-indicator {
     font-size: 12px;
     color: var(--green);
@@ -313,55 +322,40 @@
     font-weight: 600;
     vertical-align: middle;
   }
-  .split-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 12px;
-  }
-  .split-card {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 10px 12px;
-  }
-  .split-head {
+  .split-line {
     display: flex;
-    justify-content: space-between;
+    gap: 18px;
     align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 6px;
-    font-weight: 600;
+    margin-top: 10px;
+    flex-wrap: wrap;
   }
-  .split-head > span:first-child {
-    color: var(--ink);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-  .split-rates {
+  .split-chip {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    font-size: 11px;
+    gap: 4px;
+    font-size: 12px;
   }
-  .split-rates input {
-    width: 44px;
+  .split-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .split-chip input {
+    width: 52px;
     border: 1px solid var(--line);
     border-radius: 3px;
-    padding: 2px 4px;
-    font-size: 11px;
+    padding: 3px 5px;
+    font-size: 12px;
     text-align: right;
     font-family: inherit;
-    background: transparent;
+    background: white;
   }
-  .split-rates input:focus { outline: 1px solid var(--c21-gold); border-color: var(--c21-gold); }
-  .split-amount {
-    font-size: 16px;
-    text-align: right;
-    padding: 8px 10px;
-  }
+  .split-chip input:focus { outline: 1px solid var(--c21-gold); border-color: var(--c21-gold); }
+  .split-chip .pct { color: var(--muted); font-size: 11px; }
+  .split-chip .sep { color: var(--muted); margin: 0 2px; }
 
   table.agents {
     width: 100%;
@@ -460,71 +454,289 @@
     font-style: italic;
   }
 
-  /* Quick fill panel (agent profile) */
-  .profile-panel {
-    background: #fff8e8;
-    border: 1px solid var(--c21-gold);
-    border-radius: 6px;
-    padding: 12px 14px;
-    margin-bottom: 16px;
+  /* Settings modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 100;
     display: none;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 40px 20px;
   }
-  .profile-panel.show { display: block; }
-  .profile-panel h4 { margin: 0 0 8px 0; font-size: 13px; }
-  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 640px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--muted);
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .modal-close:hover { color: var(--ink); }
+  .modal-body {
+    padding: 18px 20px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .modal-section { margin-bottom: 22px; }
+  .modal-section:last-child { margin-bottom: 0; }
+  .modal-section h4 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 14px;
+  }
+  .modal-grid .field-full { grid-column: 1 / -1; }
+  .modal-foot {
+    padding: 14px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--soft);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .modal-foot button {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .modal-foot button.primary {
+    background: var(--c21-gold);
+    color: white;
+    border-color: var(--c21-gold);
+  }
+  .modal-foot button.primary:hover { background: #a08658; }
 
-  /* ----- PDF render: strip screen chrome, let element keep natural width ----- */
-  .pdf-render {
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    margin: 0 auto !important;
-    background: #ffffff !important;
+  /* Saved lawyers list inside settings */
+  .lawyer-row {
+    display: grid;
+    grid-template-columns: 1fr 36px;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: var(--soft);
   }
-  .pdf-render .doc-header,
-  .pdf-render .top-fields,
-  .pdf-render .parties,
-  .pdf-render .party,
-  .pdf-render .row,
-  .pdf-render .commission-box,
-  .pdf-render .split-card,
-  .pdf-render table.agents,
-  .pdf-render table.agents tr,
-  .pdf-render .footer-section,
-  .pdf-render .field {
-    page-break-inside: avoid;
-    break-inside: avoid;
+  .lawyer-row .lawyer-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
   }
-  .pdf-render h4 { page-break-after: avoid; break-after: avoid; }
-  .pdf-render .helper { display: none; }
-  .pdf-render .toolbar, .pdf-render .mode-bar, .pdf-render .add-row, .pdf-render .row-delete, .pdf-render .profile-panel { display: none !important; }
-  /* Make sure inputs print their values rather than placeholder boxes */
-  .pdf-render input, .pdf-render textarea, .pdf-render select {
-    color: #000 !important;
-    -webkit-text-fill-color: #000 !important;
+  .lawyer-row .field-full { grid-column: 1 / -1; }
+  .lawyer-row input, .lawyer-row textarea {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: white;
+    width: 100%;
+  }
+  .lawyer-row input:focus, .lawyer-row textarea:focus {
+    outline: 1px solid var(--c21-gold);
+    border-color: var(--c21-gold);
+  }
+  .lawyer-row textarea { resize: vertical; min-height: 36px; }
+  .lawyer-row label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 2px;
+    font-weight: 600;
+  }
+  .lawyer-row .delete-lawyer {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 18px;
+    opacity: 0.5;
+    align-self: start;
+  }
+  .lawyer-row .delete-lawyer:hover { opacity: 1; }
+  .add-lawyer-btn {
+    background: white;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    width: 100%;
+  }
+  .add-lawyer-btn:hover { border-color: var(--c21-gold); color: var(--ink); }
+
+  /* Lawyer picker dropdown in the form */
+  .lawyer-picker {
+    margin-left: 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: white;
+    padding: 1px 4px;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: inherit;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .lawyer-picker:focus { outline: 1px solid var(--c21-gold); }
+  .lawyer-picker:hover { color: var(--ink); border-color: var(--c21-gold); }
+
+  /* Representing side toggle inside commission box */
+  .representing-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .representing-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .rep-btn {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 4px 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .rep-btn:hover { border-color: var(--c21-gold); }
+  .rep-btn.active {
+    background: var(--c21-gold);
+    color: white;
+    border-color: var(--c21-gold);
   }
 
-  /* ----- Print styles: match the original layout ----- */
+  /* ----- Print styles: compact one-page Letter output, no section splits ----- */
   @media print {
-    body { background: white; }
-    .toolbar, .add-row, .row-delete, .profile-panel, .helper { display: none !important; }
+    @page { size: letter; margin: 8mm 8mm; }
+    body { background: white; font-size: 10px; line-height: 1.25; }
+    .toolbar, .deals-panel, .modal-backdrop, .add-row, .row-delete, .helper, .lawyer-picker, .representing-row { display: none !important; }
+    .save-indicator { display: none !important; }
     .page {
       max-width: 100%;
+      width: 100%;
       margin: 0;
       border: none;
       box-shadow: none;
-      padding: 16mm 14mm;
+      border-radius: 0;
+      padding: 0;
     }
+    /* Header compacted */
+    .doc-header { margin-bottom: 6px; grid-template-columns: 130px 1fr 130px; }
+    .doc-title { font-size: 16px; }
+    .logo-block .c21 { font-size: 16px; }
+    .logo-block .sub { font-size: 9px; }
+    /* Field labels and inputs tighter */
+    .field label { font-size: 8px; letter-spacing: 0.4px; }
     .field input, .field textarea, .field select {
       border-bottom: 1px solid #333;
+      color: #000;
+      -webkit-text-fill-color: #000;
+      font-size: 10px;
+      padding: 2px 2px;
     }
-    table.agents td input, table.agents td textarea { padding: 6px; }
-    .commission-box, .donation-options button.active {
+    .top-fields { gap: 8px; margin-bottom: 6px; }
+    /* Parties */
+    .parties { margin-bottom: 6px; }
+    .party { padding: 5px 7px; }
+    .party h3 { font-size: 10px; margin-bottom: 3px; }
+    .party .field { margin-bottom: 2px; }
+    /* Property section rows tighter */
+    .row { margin-bottom: 3px; gap: 8px; }
+    .property-section { margin-bottom: 6px; }
+    /* GST toggle */
+    .gst-toggle { padding-top: 11px; }
+    .gst-toggle button { padding: 1px 6px; font-size: 9px; }
+    /* Commission box compact */
+    .commission-box { padding: 6px 8px; margin-bottom: 6px; }
+    .commission-box h4 { font-size: 10px; margin: 0 0 4px 0; }
+    .bcrea-tag { font-size: 8px; padding: 1px 5px; }
+    .commission-formula { gap: 8px; }
+    .computed { padding: 3px 5px; font-size: 10px; }
+    .split-line { margin-top: 4px; gap: 12px; }
+    .split-label { font-size: 8px; }
+    .split-chip input { font-size: 9px; padding: 1px 3px; width: 38px; }
+    /* Agent tables compact */
+    h4 { margin: 5px 0 3px 0; font-size: 10px; page-break-after: avoid !important; break-after: avoid !important; }
+    table.agents { margin-bottom: 3px; }
+    table.agents th { padding: 3px 5px; font-size: 9px; }
+    table.agents td input, table.agents td textarea { padding: 3px 5px; font-size: 9px; }
+    table.agents td.computed-cell { padding: 3px 5px; font-size: 9px; }
+    /* Footer compact */
+    .footer-section { margin-top: 5px; padding-top: 4px; }
+    .testimonial { margin-bottom: 4px; }
+    .testimonial label { font-size: 9px; }
+    .donation { gap: 8px; }
+    .donation label { font-size: 9px; }
+    .donation-options button { padding: 2px 8px; font-size: 9px; }
+    .donation-other input { padding: 2px 4px; font-size: 9px; }
+    /* Print color exactness on accents */
+    .commission-box, .donation-options button.active, .split-chip input, .bcrea-tag, .gst-toggle button.active {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .party.dim { opacity: 1; }
-    @page { size: letter; margin: 0; }
+    /* No section splits across pages — keeps related blocks together */
+    .doc-header,
+    .top-fields,
+    .parties,
+    .party,
+    .row,
+    .commission-box,
+    .split-line,
+    .split-chip,
+    table.agents,
+    table.agents thead,
+    table.agents tbody,
+    table.agents tr,
+    .footer-section,
+    .testimonial,
+    .donation,
+    .field {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
   }
 </style>
 </head>
@@ -534,31 +746,69 @@
   <span class="title">Transaction Record Sheet</span>
   <span id="currentDealBadge" class="deal-badge" style="display:none"></span>
   <span class="save-indicator" id="saveIndicator">Saved</span>
-  <button onclick="toggleProfile()">Agent profile</button>
-  <button onclick="saveDeal()">Save deal</button>
-  <button onclick="toggleDealsPanel()">My deals</button>
-  <button class="danger" onclick="clearForm()">New / Clear</button>
-  <button onclick="window.print()">Print / Save as PDF</button>
-  <button class="primary" onclick="downloadPDF()">Download PDF</button>
+  <button class="icon-btn" onclick="openSettings()" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <button class="icon-btn" onclick="saveDeal()" title="Save current deal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+  </button>
+  <button class="icon-btn" onclick="toggleDealsPanel()" title="My saved deals">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+  </button>
+  <button class="icon-btn danger" onclick="clearForm()" title="New / Clear form">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+  <button class="icon-btn primary" onclick="window.print()" title="Print / Save as PDF">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+  </button>
 </div>
 
 <div class="deals-panel" id="dealsPanel"></div>
 
-<div class="page" id="page">
-
-  <div class="profile-panel" id="profilePanel">
-    <h4>Your agent profile (auto-fills the listing/selling agent line)</h4>
-    <div class="profile-grid">
-      <div class="field"><label>Your name</label><input type="text" id="prof_name" placeholder="João Siqueira"></div>
-      <div class="field"><label>Brokerage</label><input type="text" id="prof_brokerage" value="Century 21 In Town Realty"></div>
-      <div class="field"><label>Default % first $100k</label><input type="number" id="prof_pct1" value="7" step="0.01"></div>
-      <div class="field"><label>Default % on balance</label><input type="number" id="prof_pct2" value="2.5" step="0.01"></div>
+<!-- Settings modal -->
+<div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Settings</h3>
+      <button class="modal-close" onclick="closeSettings()" aria-label="Close">×</button>
     </div>
-    <div style="margin-top:10px; display:flex; gap:8px;">
-      <button onclick="saveProfile()">Save profile</button>
-      <button onclick="applyProfileToForm()">Apply to current form</button>
+    <div class="modal-body">
+      <section class="modal-section">
+        <h4>Agent profile</h4>
+        <div class="modal-grid">
+          <div class="field"><label>Full name</label><input type="text" id="set_agent_name" placeholder="João Siqueira"></div>
+          <div class="field"><label>Brokerage</label><input type="text" id="set_agent_brokerage" placeholder="Century 21 In Town Realty"></div>
+          <div class="field"><label>Phone</label><input type="text" id="set_agent_phone"></div>
+          <div class="field"><label>Email</label><input type="email" id="set_agent_email"></div>
+        </div>
+      </section>
+
+      <section class="modal-section">
+        <h4>Default commission split</h4>
+        <div class="modal-grid">
+          <div class="field"><label>Gross % first $100k</label><input type="number" id="set_def_pct1" value="7" step="0.01"></div>
+          <div class="field"><label>Gross % balance</label><input type="number" id="set_def_pct2" value="2.5" step="0.01"></div>
+          <div class="field"><label>Listing % first $100k</label><input type="number" id="set_def_listing1" value="3.78" step="0.01"></div>
+          <div class="field"><label>Listing % balance</label><input type="number" id="set_def_listing2" value="1.35" step="0.01"></div>
+        </div>
+        <div class="helper" style="margin-top:6px;">Cooperating % = Gross − Listing, calculated automatically.</div>
+      </section>
+
+      <section class="modal-section">
+        <h4>Saved lawyers <span class="helper" style="font-style:normal; font-weight:400;">(quick pick from any Lawyer/Notary field)</span></h4>
+        <div id="lawyersList"></div>
+        <button class="add-lawyer-btn" onclick="addLawyer()">+ Add lawyer / notary</button>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button onclick="closeSettings()">Cancel</button>
+      <button class="primary" onclick="saveSettings()">Save settings</button>
     </div>
   </div>
+</div>
+
+<div class="page" id="page">
+
 
   <div class="doc-header">
     <div class="logo-block">
@@ -591,7 +841,7 @@
       <div class="field"><label>Address</label><textarea data-grow rows="1" id="seller_address"></textarea></div>
       <div class="field"><label>Phone #</label><input type="text" id="seller_phone"></div>
       <div class="field"><label class="required">Email Address</label><input type="email" id="seller_email"></div>
-      <div class="field"><label>Lawyer / Notary</label><input type="text" id="seller_lawyer"></div>
+      <div class="field"><label>Lawyer / Notary <select class="lawyer-picker" id="seller_lawyer_picker" onchange="applyLawyer('seller', this.value); this.value='';"><option value="">▾ Saved…</option></select></label><input type="text" id="seller_lawyer"></div>
       <div class="field"><label>Lawyer's Address</label><textarea data-grow rows="1" id="seller_lawyer_address"></textarea></div>
       <div class="field"><label>Lawyer's Phone / Fax</label><input type="text" id="seller_lawyer_phone"></div>
       <div class="field"><label>Lawyer's Email</label><input type="email" id="seller_lawyer_email"></div>
@@ -602,7 +852,7 @@
       <div class="field"><label>Address</label><textarea data-grow rows="1" id="buyer_address"></textarea></div>
       <div class="field"><label>Phone #</label><input type="text" id="buyer_phone"></div>
       <div class="field"><label class="required">Email Address</label><input type="email" id="buyer_email"></div>
-      <div class="field"><label>Lawyer / Notary</label><input type="text" id="buyer_lawyer"></div>
+      <div class="field"><label>Lawyer / Notary <select class="lawyer-picker" id="buyer_lawyer_picker" onchange="applyLawyer('buyer', this.value); this.value='';"><option value="">▾ Saved…</option></select></label><input type="text" id="buyer_lawyer"></div>
       <div class="field"><label>Lawyer's Address</label><textarea data-grow rows="1" id="buyer_lawyer_address"></textarea></div>
       <div class="field"><label>Lawyer's Phone / Fax</label><input type="text" id="buyer_lawyer_phone"></div>
       <div class="field"><label>Lawyer's Email</label><input type="email" id="buyer_lawyer_email"></div>
@@ -626,6 +876,7 @@
         <div class="gst-toggle">
           <button type="button" data-gst="yes" onclick="setGST('yes')">Yes</button>
           <button type="button" data-gst="no" class="active" onclick="setGST('no')">No</button>
+          <button type="button" data-gst="na" onclick="setGST('na')">N/A</button>
           <input type="hidden" id="gst_included" value="No">
         </div>
       </div>
@@ -640,11 +891,10 @@
       <div class="field"><label>Final Date</label><input type="date" id="final_date"></div>
     </div>
     <div class="row row-3">
-      <div class="field"><label>Possession Date</label><input type="date" id="possession_date" onchange="cascadeDates(this)"></div>
-      <div class="field"><label>Adjustment Date</label><input type="date" id="adjustment_date" onchange="cascadeDates(this)"></div>
-      <div class="field"><label>Completion Date</label><input type="date" id="completion_date" onchange="cascadeDates(this)"></div>
+      <div class="field"><label>Possession Date</label><input type="date" id="possession_date"></div>
+      <div class="field"><label>Adjustment Date</label><input type="date" id="adjustment_date"></div>
+      <div class="field"><label>Completion Date</label><input type="date" id="completion_date"></div>
     </div>
-    <div class="helper" style="margin-top:-4px; margin-bottom:10px;">Tip: set one of the three dates and the other empty ones copy automatically.</div>
 
     <div class="row row-mgmt">
       <div class="field"><label>Property Management Company</label><input type="text" id="pmc"></div>
@@ -654,6 +904,15 @@
 
   <div class="commission-box">
     <h4>Commission Calculator <span class="bcrea-tag">BCREA default</span></h4>
+
+    <div class="representing-row">
+      <span class="representing-label">Representing:</span>
+      <button type="button" class="rep-btn" data-rep="listing" onclick="setRepresenting('listing')">Listing side</button>
+      <button type="button" class="rep-btn" data-rep="buying" onclick="setRepresenting('buying')">Buying side</button>
+      <button type="button" class="rep-btn" data-rep="both" onclick="setRepresenting('both')">Both</button>
+      <input type="hidden" id="representing" value="">
+    </div>
+
     <div class="commission-formula">
       <div class="field">
         <label>Gross % on first $100k</label>
@@ -673,30 +932,23 @@
       </div>
     </div>
 
-    <div class="split-row">
-      <div class="split-card">
-        <div class="split-head">
-          <span>Listing Brokerage receives</span>
-          <span class="split-rates">
-            <input type="number" id="listing_pct1" value="3.78" step="0.01" oninput="adjustSplit('listing1'); recompute();"> % /
-            <input type="number" id="listing_pct2" value="1.35" step="0.01" oninput="adjustSplit('listing2'); recompute();"> %
-          </span>
-        </div>
-        <div class="computed split-amount" id="listing_display">$0.00</div>
+    <div class="split-line">
+      <div class="split-chip">
+        <span class="split-label">Listing brokerage</span>
+        <input type="number" id="listing_pct1" value="3.78" step="0.01" oninput="adjustSplit('listing1'); recompute();"><span class="pct">%</span>
+        <span class="sep">/</span>
+        <input type="number" id="listing_pct2" value="1.35" step="0.01" oninput="adjustSplit('listing2'); recompute();"><span class="pct">%</span>
       </div>
-      <div class="split-card">
-        <div class="split-head">
-          <span>Cooperating Brokerage receives</span>
-          <span class="split-rates">
-            <input type="number" id="coop_pct1" value="3.22" step="0.01" oninput="adjustSplit('coop1'); recompute();"> % /
-            <input type="number" id="coop_pct2" value="1.15" step="0.01" oninput="adjustSplit('coop2'); recompute();"> %
-          </span>
-        </div>
-        <div class="computed split-amount" id="coop_display">$0.00</div>
+      <div class="split-chip">
+        <span class="split-label">Cooperating brokerage</span>
+        <input type="number" id="coop_pct1" value="3.22" step="0.01" oninput="adjustSplit('coop1'); recompute();"><span class="pct">%</span>
+        <span class="sep">/</span>
+        <input type="number" id="coop_pct2" value="1.15" step="0.01" oninput="adjustSplit('coop2'); recompute();"><span class="pct">%</span>
       </div>
     </div>
-
-    <div class="helper" style="margin-top:10px;">Listing/Cooperating amounts auto-fill the first row of the agent tables. Edit any row to override; auto-fill stops once you change it. Adjust the % fields above for non-standard splits.</div>
+    <!-- Hidden displays kept so existing JS still has somewhere to write. -->
+    <span id="listing_display" style="display:none"></span>
+    <span id="coop_display" style="display:none"></span>
   </div>
 
   <h4 style="margin:18px 0 8px 0; font-size:14px;">Listing Agent / Brokerage</h4>
@@ -769,8 +1021,18 @@
 
 <script>
 const STORAGE_KEY = 'c21_transaction_draft_v1';
-const PROFILE_KEY = 'c21_agent_profile_v1';
+const PROFILE_KEY = 'c21_agent_profile_v1'; // legacy, migrated into SETTINGS_KEY
+const SETTINGS_KEY = 'c21_settings_v1';
 let mode = 'both';
+let settings = defaultSettings();
+
+function defaultSettings() {
+  return {
+    agent: { name: '', brokerage: 'Century 21 In Town Realty', phone: '', email: '' },
+    defaults: { pct1: 7, pct2: 2.5, listing_pct1: 3.78, listing_pct2: 1.35 },
+    lawyers: [], // [{ id, name, address, phone, email }]
+  };
+}
 
 function $(id) { return document.getElementById(id); }
 function fmt(n) {
@@ -832,26 +1094,19 @@ function todayISO() {
 }
 $('todays_date').value = todayISO();
 
-function cascadeDates(source) {
-  const ids = ['possession_date', 'adjustment_date', 'completion_date'];
-  const val = source.value;
-  if (!val) return;
-  ids.forEach(id => {
-    if (id !== source.id && !$(id).value) $(id).value = val;
-  });
-  scheduleSave();
-}
+// Date cascade removed — Possession / Adjustment / Completion are often different.
 
 // Mode bar removed — both columns always active. No-op kept so older saved
 // drafts that reference setMode don't break on load.
 function setMode() {}
 
-// ---- GST toggle ----
+// ---- GST toggle (Yes / No / N/A) ----
 function setGST(v) {
   document.querySelectorAll('.gst-toggle button').forEach(b => {
     b.classList.toggle('active', b.dataset.gst === v);
   });
-  $('gst_included').value = v === 'yes' ? 'Yes' : 'No';
+  const map = { yes: 'Yes', no: 'No', na: 'N/A' };
+  $('gst_included').value = map[v] || 'No';
   scheduleSave();
 }
 
@@ -1032,51 +1287,203 @@ function updateRow(tr) {
   totalCell.classList.toggle('has-value', commission > 0);
 }
 
-// ---- Profile (saved agent info) ----
-function toggleProfile() {
-  $('profilePanel').classList.toggle('show');
-}
-function saveProfile() {
-  const profile = {
-    name: $('prof_name').value,
-    brokerage: $('prof_brokerage').value,
-    pct1: $('prof_pct1').value,
-    pct2: $('prof_pct2').value,
-  };
-  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch(e) {}
-  flashSaved('Profile saved');
-}
-function loadProfile() {
+// ---- Settings (agent profile, defaults, saved lawyers) ----
+function loadSettings() {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw);
-    if (p.name) $('prof_name').value = p.name;
-    if (p.brokerage) $('prof_brokerage').value = p.brokerage;
-    if (p.pct1) $('prof_pct1').value = p.pct1;
-    if (p.pct2) $('prof_pct2').value = p.pct2;
-    return p;
-  } catch(e) { return null; }
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      settings = Object.assign(defaultSettings(), JSON.parse(raw));
+      // Make sure nested objects exist even on partial saves
+      settings.agent = Object.assign(defaultSettings().agent, settings.agent || {});
+      settings.defaults = Object.assign(defaultSettings().defaults, settings.defaults || {});
+      settings.lawyers = settings.lawyers || [];
+      return;
+    }
+  } catch(e) {}
+  // Migrate legacy profile
+  try {
+    const legacy = localStorage.getItem(PROFILE_KEY);
+    if (legacy) {
+      const p = JSON.parse(legacy);
+      settings.agent.name = p.name || '';
+      settings.agent.brokerage = p.brokerage || settings.agent.brokerage;
+      if (p.pct1) settings.defaults.pct1 = num(p.pct1);
+      if (p.pct2) settings.defaults.pct2 = num(p.pct2);
+      persistSettings();
+    }
+  } catch(e) {}
 }
-function applyProfileToForm() {
-  const p = {
-    name: $('prof_name').value,
-    brokerage: $('prof_brokerage').value,
-    pct1: $('prof_pct1').value,
-    pct2: $('prof_pct2').value,
+
+function persistSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch(e) {}
+}
+
+function openSettings() {
+  // Populate modal fields from current settings
+  $('set_agent_name').value = settings.agent.name || '';
+  $('set_agent_brokerage').value = settings.agent.brokerage || '';
+  $('set_agent_phone').value = settings.agent.phone || '';
+  $('set_agent_email').value = settings.agent.email || '';
+  $('set_def_pct1').value = settings.defaults.pct1;
+  $('set_def_pct2').value = settings.defaults.pct2;
+  $('set_def_listing1').value = settings.defaults.listing_pct1;
+  $('set_def_listing2').value = settings.defaults.listing_pct2;
+  renderLawyersList();
+  $('settingsModal').classList.add('show');
+}
+
+function closeSettings() {
+  $('settingsModal').classList.remove('show');
+}
+
+function saveSettings() {
+  settings.agent = {
+    name: $('set_agent_name').value.trim(),
+    brokerage: $('set_agent_brokerage').value.trim(),
+    phone: $('set_agent_phone').value.trim(),
+    email: $('set_agent_email').value.trim(),
   };
-  if (p.pct1) $('pct1').value = p.pct1;
-  if (p.pct2) $('pct2').value = p.pct2;
-  // Insert a default row in the matching agent table if empty
-  const targetTable = (mode === 'buyer') ? 'table_selling' : 'table_listing';
-  const tbody = $(targetTable).querySelector('tbody');
-  if (tbody.children.length === 0 || (tbody.children.length === 1 && !tbody.querySelector('.ag-name').value)) {
-    tbody.innerHTML = '';
-    const nameStr = [p.name, p.brokerage].filter(Boolean).join(' / ');
-    addAgentRow(targetTable, { name: nameStr, comm: '' });
-  }
+  settings.defaults = {
+    pct1: num($('set_def_pct1').value) || 7,
+    pct2: num($('set_def_pct2').value) || 2.5,
+    listing_pct1: num($('set_def_listing1').value) || 3.78,
+    listing_pct2: num($('set_def_listing2').value) || 1.35,
+  };
+  // Lawyers are captured in real-time in the list rows
+  captureLawyersList();
+  persistSettings();
+  refreshLawyerPickers();
+  // If the form's rate fields are still at the previous defaults (no manual edit), update them
+  // Always update for simplicity — user can override per deal
+  $('pct1').value = settings.defaults.pct1;
+  $('pct2').value = settings.defaults.pct2;
+  $('listing_pct1').value = settings.defaults.listing_pct1;
+  $('listing_pct2').value = settings.defaults.listing_pct2;
+  adjustSplit('listing1');
   recompute();
-  flashSaved('Profile applied');
+  closeSettings();
+  flashSaved('Settings saved');
+}
+
+// ---- Lawyers in settings modal ----
+function uuid() { return 'l_' + Math.random().toString(36).slice(2, 10); }
+
+function renderLawyersList() {
+  const list = $('lawyersList');
+  list.innerHTML = '';
+  settings.lawyers.forEach(lw => {
+    const row = document.createElement('div');
+    row.className = 'lawyer-row';
+    row.dataset.id = lw.id;
+    row.innerHTML = `
+      <div class="lawyer-fields">
+        <div><label>Name</label><input type="text" data-k="name" value="${escapeHtml(lw.name || '')}"></div>
+        <div><label>Phone / Fax</label><input type="text" data-k="phone" value="${escapeHtml(lw.phone || '')}"></div>
+        <div class="field-full"><label>Address</label><textarea data-k="address" rows="1">${escapeHtml(lw.address || '')}</textarea></div>
+        <div class="field-full"><label>Email</label><input type="email" data-k="email" value="${escapeHtml(lw.email || '')}"></div>
+      </div>
+      <button class="delete-lawyer" title="Delete" type="button">×</button>
+    `;
+    row.querySelector('.delete-lawyer').addEventListener('click', () => {
+      settings.lawyers = settings.lawyers.filter(x => x.id !== lw.id);
+      renderLawyersList();
+    });
+    list.appendChild(row);
+  });
+}
+
+function addLawyer() {
+  captureLawyersList();
+  settings.lawyers.push({ id: uuid(), name: '', address: '', phone: '', email: '' });
+  renderLawyersList();
+  // Focus the new lawyer's name input
+  const last = $('lawyersList').lastElementChild;
+  if (last) last.querySelector('input[data-k="name"]').focus();
+}
+
+function captureLawyersList() {
+  const rows = $('lawyersList').querySelectorAll('.lawyer-row');
+  const updated = [];
+  rows.forEach(row => {
+    const id = row.dataset.id;
+    const obj = { id };
+    row.querySelectorAll('[data-k]').forEach(el => { obj[el.dataset.k] = (el.value || '').trim(); });
+    // Drop fully empty lawyers
+    if (obj.name || obj.address || obj.phone || obj.email) updated.push(obj);
+  });
+  settings.lawyers = updated;
+}
+
+function refreshLawyerPickers() {
+  ['seller_lawyer_picker', 'buyer_lawyer_picker'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">▾ Saved…</option>' + settings.lawyers
+      .map(lw => `<option value="${lw.id}">${escapeHtml(lw.name || '(unnamed)')}</option>`)
+      .join('');
+    if (current && settings.lawyers.find(x => x.id === current)) sel.value = current;
+  });
+}
+
+function applyLawyer(side, id) {
+  if (!id) return;
+  const lw = settings.lawyers.find(x => x.id === id);
+  if (!lw) return;
+  $(`${side}_lawyer`).value = lw.name || '';
+  $(`${side}_lawyer_address`).value = lw.address || '';
+  $(`${side}_lawyer_phone`).value = lw.phone || '';
+  $(`${side}_lawyer_email`).value = lw.email || '';
+  // Auto-grow the address textarea
+  const ta = $(`${side}_lawyer_address`);
+  if (ta && typeof autoGrow === 'function') autoGrow(ta);
+  flashSaved(`Lawyer applied to ${side}`);
+  scheduleSave();
+}
+
+// ---- Representing side toggle ----
+function setRepresenting(side) {
+  const cur = $('representing').value;
+  const next = (cur === side) ? '' : side; // click again to clear
+  $('representing').value = next;
+  document.querySelectorAll('.rep-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.rep === next);
+  });
+  if (next) insertAgentNameIntoTables(next);
+  scheduleSave();
+}
+
+function insertAgentNameIntoTables(side) {
+  const name = (settings.agent.name || '').trim();
+  const brokerage = (settings.agent.brokerage || '').trim();
+  if (!name) {
+    alert('Add your name in Settings first — it shows up next to the brokerage on the agent row.');
+    openSettings();
+    setTimeout(() => $('set_agent_name').focus(), 50);
+    // Clear the toggle since we didn't actually fill anything
+    $('representing').value = '';
+    document.querySelectorAll('.rep-btn').forEach(b => b.classList.remove('active'));
+    return;
+  }
+  const nameStr = brokerage ? `${name} / ${brokerage}` : name;
+  const fill = (tableId) => {
+    const tbody = $(tableId).querySelector('tbody');
+    if (!tbody.children.length) addAgentRow(tableId);
+    const tr = tbody.children[0];
+    const nameEl = tr.querySelector('.ag-name');
+    // Overwrite the first row's name with the agent string, unless the user
+    // has already put a different agent there manually.
+    const looksLikeAuto = !nameEl.value
+      || nameEl.value.includes(brokerage)
+      || nameEl.value.includes(name);
+    if (looksLikeAuto) {
+      nameEl.value = nameStr;
+      autoGrow(nameEl);
+    }
+  };
+  if (side === 'listing' || side === 'both') fill('table_listing');
+  if (side === 'buying' || side === 'both') fill('table_selling');
+  recompute();
 }
 
 // ---- Save / load draft ----
@@ -1108,8 +1515,14 @@ function apply(data) {
     if (el) el.value = data[k];
   });
   // Sync GST toggle UI
-  const gstVal = ($('gst_included').value || 'No').toLowerCase() === 'yes' ? 'yes' : 'no';
+  const gv = ($('gst_included').value || 'No').toLowerCase();
+  const gstVal = gv === 'yes' ? 'yes' : (gv === 'n/a' || gv === 'na') ? 'na' : 'no';
   setGST(gstVal);
+  // Sync Representing toggle UI
+  const repVal = $('representing').value || '';
+  document.querySelectorAll('.rep-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.rep === repVal);
+  });
   // Donation
   const d = num($('donation_amount').value);
   if ([25, 50, 100, 0].includes(d)) setDonation(d);
@@ -1291,108 +1704,19 @@ function flashSaved(msg = 'Saved') {
   el._t = setTimeout(() => el.classList.remove('show'), 1400);
 }
 
-// ---- PDF download ----
-// Captures the page at its natural width (max ~920px) and lets jsPDF scale
-// it to fit a Letter portrait page with 12mm margins. Screen-only chrome
-// (toolbar, mode bar, profile panel, shadow, rounded border) is hidden via
-// the .pdf-render class while the snapshot is taken.
-async function downloadPDF() {
-  const el = $('page');
-  const btn = document.querySelector('.toolbar button.primary');
-  const propAddr = ($('property_address').value || 'transaction').replace(/[^a-zA-Z0-9-_]+/g, '_').slice(0, 40);
-  const date = $('todays_date').value || todayISO();
-
-  if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
-
-  el.classList.add('pdf-render');
-  window.scrollTo(0, 0);
-
-  // Give the browser a tick to apply the class change before capture
-  await new Promise(r => setTimeout(r, 80));
-
-  const opts = {
-    margin: [12, 10, 12, 10],
-    filename: `Transaction_Record_${propAddr}_${date}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      onclone: function(clonedDoc) {
-        // Replace inputs/textareas with plain text so values always render
-        clonedDoc.querySelectorAll('input').forEach(input => {
-          if (input.type === 'file' || input.type === 'hidden') return;
-          const span = clonedDoc.createElement('span');
-          let val = input.value || '';
-          if (input.type === 'date' && val) {
-            // Format YYYY-MM-DD as readable date
-            const parts = val.split('-');
-            if (parts.length === 3) val = `${parts[2]}/${parts[1]}/${parts[0]}`;
-          }
-          span.textContent = val;
-          span.style.display = 'inline-block';
-          span.style.width = '100%';
-          span.style.minHeight = '1.3em';
-          span.style.padding = '4px 2px';
-          span.style.borderBottom = '1px solid #333';
-          span.style.fontSize = '13px';
-          span.style.fontFamily = 'Helvetica, Arial, sans-serif';
-          span.style.color = '#000';
-          input.parentNode.replaceChild(span, input);
-        });
-        clonedDoc.querySelectorAll('textarea').forEach(ta => {
-          const div = clonedDoc.createElement('div');
-          div.textContent = ta.value || '';
-          div.style.minHeight = '1.3em';
-          div.style.padding = '4px 2px';
-          div.style.borderBottom = '1px solid #333';
-          div.style.fontSize = '13px';
-          div.style.fontFamily = 'Helvetica, Arial, sans-serif';
-          div.style.whiteSpace = 'pre-wrap';
-          div.style.color = '#000';
-          ta.parentNode.replaceChild(div, ta);
-        });
-        // Inside agent tables, kill the bottom border styling that the global rule applies
-        clonedDoc.querySelectorAll('table.agents span, table.agents div').forEach(node => {
-          node.style.borderBottom = 'none';
-          node.style.padding = '6px';
-        });
-        // Inside computed cells and gst toggle, no bottom border either
-        clonedDoc.querySelectorAll('.computed span, .gst-toggle span, .donation-options span').forEach(node => {
-          node.style.borderBottom = 'none';
-        });
-      },
-    },
-    jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait', compress: true },
-    pagebreak: {
-      mode: ['avoid-all', 'css', 'legacy'],
-      avoid: [
-        '.doc-header', '.top-fields', '.parties', '.party',
-        '.row', '.commission-box', '.split-card',
-        'table.agents', 'table.agents tr', 'table.agents thead',
-        '.footer-section', 'h4'
-      ],
-    },
-  };
-
-  try {
-    await html2pdf().set(opts).from(el).save();
-  } catch (err) {
-    console.error('PDF generation failed:', err);
-    alert('PDF generation failed. Try the Print / Save as PDF button instead.');
-  } finally {
-    el.classList.remove('pdf-render');
-    if (btn) { btn.disabled = false; btn.textContent = 'Download PDF'; }
-  }
-}
-
 // ---- Auto-save on every input ----
 document.addEventListener('input', scheduleSave);
 
 // ---- Init ----
 function init() {
-  loadProfile();
+  loadSettings();
+  // Apply settings defaults to the commission rate fields
+  $('pct1').value = settings.defaults.pct1;
+  $('pct2').value = settings.defaults.pct2;
+  $('listing_pct1').value = settings.defaults.listing_pct1;
+  $('listing_pct2').value = settings.defaults.listing_pct2;
+  adjustSplit('listing1'); // sets coop so it sums to gross
+  refreshLawyerPickers();
   // Start with one row in each table
   addAgentRow('table_listing');
   addAgentRow('table_selling');
